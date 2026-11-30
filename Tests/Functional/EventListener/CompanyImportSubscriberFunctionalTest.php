@@ -12,6 +12,7 @@ use Mautic\LeadBundle\Helper\Progress;
 use Mautic\LeadBundle\Model\ImportModel;
 use Mautic\UserBundle\Entity\User;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\SegmentCompany;
+use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Form\Type\Extension\LeadImportFieldTypeExtension;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Tests\Functional\CreateCompanySegmentTestEntitiesTrait;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
@@ -21,7 +22,7 @@ final class CompanyImportSubscriberFunctionalTest extends MauticMysqlTestCase
     use CreateCompanySegmentTestEntitiesTrait;
     use UserEntityTrait;
 
-    private const SEGMENT_SELECT = 'select[name="lead_field_import[company_segments][]"]';
+    private const SEGMENT_SELECT = 'select[name="lead_field_import['.LeadImportFieldTypeExtension::FIELD_NAME.'][]"]';
 
     private string $csvFile;
 
@@ -45,13 +46,13 @@ final class CompanyImportSubscriberFunctionalTest extends MauticMysqlTestCase
         $this->createCompanySegment('not-selected', 'not-selected');
 
         $form = $this->openMappingForm()->selectButton('Import in background')->form();
-        $form->setValues(['lead_field_import[company_segments]' => [(string) $selected->getId()]]);
+        $form->setValues(['lead_field_import['.LeadImportFieldTypeExtension::FIELD_NAME.']' => [(string) $selected->getId()]]);
         $this->client->submit($form);
         $this->assertResponseIsSuccessful();
 
         $import = $this->em->getRepository(Import::class)->findOneBy(['object' => 'company']);
         $this->assertInstanceOf(Import::class, $import);
-        $this->assertSame([(int) $selected->getId()], $import->getDefault('company_segments'));
+        $this->assertSame([(int) $selected->getId()], $import->getDefault(LeadImportFieldTypeExtension::FIELD_NAME));
 
         $importModel = self::getContainer()->get(ImportModel::class);
         $this->assertInstanceOf(ImportModel::class, $importModel);
@@ -95,7 +96,7 @@ final class CompanyImportSubscriberFunctionalTest extends MauticMysqlTestCase
         $form   = $this->openMappingForm()->selectButton('Import in background')->form();
         $values = $form->getPhpValues();
         $this->assertIsArray($values['lead_field_import']);
-        $values['lead_field_import']['company_segments'] = [(string) $foreign->getId()];
+        $values['lead_field_import'][LeadImportFieldTypeExtension::FIELD_NAME] = [(string) $foreign->getId()];
         $this->client->request($form->getMethod(), $form->getUri(), $values);
         $this->assertResponseIsSuccessful();
 

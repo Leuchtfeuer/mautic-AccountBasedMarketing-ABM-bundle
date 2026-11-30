@@ -14,7 +14,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class LeadImportFieldTypeExtension extends AbstractTypeExtension
 {
-    public const FIELD_NAME = 'company_segments';
+    public const FIELD_NAME = 'company-segments';
 
     public function __construct(
         private readonly Config $config,
