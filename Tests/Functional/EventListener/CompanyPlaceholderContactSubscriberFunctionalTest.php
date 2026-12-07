@@ -59,6 +59,21 @@ final class CompanyPlaceholderContactSubscriberFunctionalTest extends MauticMysq
         $this->assertSame('a+1@a.com', $leads[1]->getEmail());
     }
 
+    public function testPlaceholderEmailIsSuffixedUntilFree(): void
+    {
+        $this->createLead('a@a.com');
+        $this->createCompany();
+        $secondCompany = $this->createCompany();
+
+        $this->getCompanyModel()->saveEntity($secondCompany);
+
+        $emails = array_map(
+            fn (Lead $lead): ?string => $lead->getEmail(),
+            $this->em->getRepository(Lead::class)->findBy([], ['id' => 'ASC'])
+        );
+        $this->assertSame(['a@a.com', 'a+1@a.com', 'a+2@a.com'], $emails);
+    }
+
     public function testPlaceholderLeadIsDeletedWithCompany(): void
     {
         $company = $this->createCompany();

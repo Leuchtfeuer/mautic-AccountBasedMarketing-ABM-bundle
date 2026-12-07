@@ -114,10 +114,21 @@ class CompanyPlaceholderContactSubscriber implements EventSubscriberInterface
             return null;
         }
 
+        $email  = $companyEmail;
+        $suffix = 0;
+        while ($this->isEmailUsedByOtherLead($email, $placeholderLead)) {
+            $email = str_replace('@', '+'.++$suffix.'@', $companyEmail);
+        }
+
+        return $email;
+    }
+
+    private function isEmailUsedByOtherLead(string $email, ?Lead $placeholderLead): bool
+    {
         $queryBuilder = $this->leadRepository->createQueryBuilder('l')
             ->select('l.id')
             ->where('l.email = :email')
-            ->setParameter('email', $companyEmail)
+            ->setParameter('email', $email)
             ->setMaxResults(1);
 
         if (null !== $placeholderLead) {
@@ -125,10 +136,6 @@ class CompanyPlaceholderContactSubscriber implements EventSubscriberInterface
                 ->setParameter('placeholderId', $placeholderLead->getId());
         }
 
-        if (null !== $queryBuilder->getQuery()->getOneOrNullResult()) {
-            $companyEmail = str_replace('@', '+1@', $companyEmail);
-        }
-
-        return $companyEmail;
+        return null !== $queryBuilder->getQuery()->getOneOrNullResult();
     }
 }
