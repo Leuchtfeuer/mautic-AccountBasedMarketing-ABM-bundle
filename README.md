@@ -41,7 +41,16 @@ OR
 2. Click on the `ABM (Account Based Marketing) by Leuchtfeuer` plugin
 3. ENABLE the plugin
 
-No additional configuration is required after enabling the plugin.
+Optional setting in the plugin config: `Create placeholder contact for every company` (default: yes).
+
+## Placeholder contacts
+
+If enabled, every saved Company gets a placeholder Contact. It can be used to run Campaigns on Companies.
+
+- First name = Company name, last name = `[PLACEHOLDER]`
+- Email, phone, fax and postal address come from the Company. If another Contact already uses the Company email, the placeholder gets `name+1@domain`.
+- Changes to the Company are copied to the placeholder Contact. Direct changes to the placeholder Contact are overwritten.
+- The placeholder Contact is deleted together with the Company.
 
 ## Usage
 

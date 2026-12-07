@@ -60,6 +60,7 @@ final class CompanyEventLogSubscriberFunctionalTest extends MauticMysqlTestCase
     public function testCompanyImportLogsCreateAndUpdate(): void
     {
         $this->publishAbmIntegration();
+        $this->setCreatePlaceholderContactSetting(false);
         $existing = $this->createCompany('Existing Co');
 
         $import = $this->runCompanyImport(['New Co', 'Existing Co']);
