@@ -19,11 +19,11 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 class CompanyPlaceholderContactSubscriber implements EventSubscriberInterface
 {
     public function __construct(
-        private Config $config,
-        private CompaniesPlaceholderLeadsRepository $companiesPlaceholderLeadsRepository,
-        private EntityManagerInterface $entityManager,
-        private LeadModel $leadModel,
-        private LeadRepository $leadRepository,
+        private readonly Config $config,
+        private readonly CompaniesPlaceholderLeadsRepository $companiesPlaceholderLeadsRepository,
+        private readonly EntityManagerInterface $entityManager,
+        private readonly LeadModel $leadModel,
+        private readonly LeadRepository $leadRepository,
     ) {
     }
 
