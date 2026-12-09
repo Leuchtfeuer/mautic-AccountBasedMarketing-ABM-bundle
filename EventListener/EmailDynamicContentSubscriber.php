@@ -63,7 +63,9 @@ final class EmailDynamicContentSubscriber implements EventSubscriberInterface
         if ($lead instanceof Lead) {
             $leadArray = $this->primaryCompanyHelper->getProfileFieldsWithPrimaryCompany($lead);
         } else {
-            \assert(is_array($lead) && isset($lead['id']));
+            if (!is_array($lead) || !isset($lead['id'])) {
+                return;
+            }
             $leadArray = $this->primaryCompanyHelper->mergePrimaryCompanyWithProfileFields((int) $lead['id'], $lead);
         }
 

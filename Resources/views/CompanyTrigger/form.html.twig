@@ -1,0 +1,115 @@
+{% extends '@MauticCore/Default/content.html.twig' %}
+
+{% block mauticContent 'companypointTrigger' %}
+
+{%- block headerTitle -%}
+    {%- if entity.id -%}
+        {{ 'mautic.company_points.trigger.header.edit'|trans({'%name%': entity.name}) }}
+    {%- else -%}
+        {{ 'mautic.company_points.trigger.header.new'|trans }}
+    {%- endif -%}
+{%- endblock -%}
+
+{% block modal include('@MauticCore/Helper/modal.html.twig', {
+    'id': 'triggerEventModal',
+    'header': 'mautic.point.trigger.form.modalheader'|trans,
+    'footerButtons': true
+}) %}
+
+{% block content %}
+{{ form_start(form) }}
+<div class="box-layout">
+    <div class="col-md-9 height-auto">
+        <div class="row">
+            <div class="col-xs-12">
+                <ul class="nav nav-tabs nav-tabs-contained">
+                    <li class="active"><a href="#details-container" role="tab" data-bs-toggle="tab" class="active nav-link">{{ 'mautic.core.details'|trans }}</a></li>
+                    <li><a href="#events-container" role="tab" data-bs-toggle="tab" class="nav-link">{{ 'mautic.company_points.trigger.tab.events'|trans }}</a></li>
+                </ul>
+
+                <div class="tab-content pa-16">
+                    <div class="tab-pane fade show active bdr-w-0 height-auto" id="details-container">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="pa-16">
+                                    {{ form_row(form.name) }}
+                                    {{ form_row(form.description) }}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="pa-16">
+                                    {% set membershipFilter = form.companySegmentMembershipFilter %}
+                                    <div class="form-group">
+                                        <label class="control-label">{{ 'mautic.company_points.trigger.form.limit_to_company_segments'|trans }}</label>
+                                        <div class="row">
+                                            <div class="col-xs-4">{{ form_widget(membershipFilter.operator) }}</div>
+                                            <div class="col-xs-8">
+                                                {{ form_widget(membershipFilter.segments) }}
+                                                {{ form_errors(membershipFilter.segments) }}
+                                            </div>
+                                        </div>
+                                        {{ form_errors(membershipFilter) }}
+                                    </div>
+                                    {{ form_row(form.type) }}
+                                    {# Each field needs its own column, the data-show-on switcher hides the closest one. #}
+                                    <div class="row">
+                                        <div class="col-xs-12">{{ form_row(form.points) }}</div>
+                                        <div class="col-xs-12">{{ form_row(form.color) }}</div>
+                                        <div class="col-xs-12">{{ form_row(form.memberActivity) }}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade bdr-w-0" id="events-container">
+                        <div id="triggerEvents">
+                            <div class="mb-16">
+                                <div class="dropdown chosen-container">
+                                    <button class="btn chosen-single dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                        {{ 'mautic.company_points.trigger.event.add'|trans }}
+                                        <span class="caret"></span>
+                                    </button>
+                                    <ul class="dropdown-menu" role="menu">
+                                        {% for key, event in events %}
+                                            <li id="event_{{ key }}">
+                                                <a data-toggle="ajaxmodal"
+                                                   data-target="#triggerEventModal"
+                                                   class="list-group-item"
+                                                   href="{{ path('mautic_company_pointtriggerevent_action', {'objectAction': 'new', 'type': key, 'tmpl': 'event', 'triggerId': sessionId}) }}">
+                                                    {{ event.label }}
+                                                </a>
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+                            </div>
+                            {% for event in triggerEvents %}
+                                {{ include('@LeuchtfeuerAccountBasedMarketingAbm/CompanyTrigger/event.html.twig', {
+                                    'event': event,
+                                    'id': event.id,
+                                    'deleted': (event.id in deletedEvents),
+                                    'sessionId': sessionId,
+                                }, with_context=false) }}
+                            {% else %}
+                                <div class="alert alert-info" id="triggerEventPlaceholder">
+                                    <p>{{ 'mautic.company_points.trigger.addevent'|trans }}</p>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 height-auto bdr-l">
+        <div class="pe-24 ps-24 pt-16 pb-16">
+            {{ form_row(form.category) }}
+            {{ form_row(form.isPublished) }}
+            {{ form_row(form.publishUp) }}
+            {{ form_row(form.publishDown) }}
+        </div>
+    </div>
+</div>
+{{ form_end(form) }}
+{% endblock %}

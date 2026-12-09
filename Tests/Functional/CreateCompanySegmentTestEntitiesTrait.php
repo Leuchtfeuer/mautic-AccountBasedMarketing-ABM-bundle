@@ -44,13 +44,13 @@ trait CreateCompanySegmentTestEntitiesTrait
         $this->em->flush();
     }
 
-    private function createCompanyLead(Company $company, Lead $lead, bool $isPrimary = true): CompanyLead
+    private function createCompanyLead(Company $company, Lead $lead, bool $isPrimary = true, ?\DateTime $dateAdded = null): CompanyLead
     {
         $companyLead = new CompanyLead();
         $companyLead->setCompany($company);
         $companyLead->setLead($lead);
         $companyLead->setPrimary($isPrimary);
-        $companyLead->setDateAdded(new \DateTime());
+        $companyLead->setDateAdded($dateAdded ?? new \DateTime());
 
         $this->em->persist($companyLead);
         $this->em->flush();

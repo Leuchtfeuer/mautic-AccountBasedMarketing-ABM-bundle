@@ -78,6 +78,31 @@ It works just like the contact segments update command.
 
 The Company detail view has a new `History` tab. It shows Company events (created, Company Segment changes, Contacts added or removed, imports) together with the timeline events of all Contacts of the Company. Search, include/exclude filters, sorting and pagination work like in the Contact timeline.
 
+## Company Points & Triggers
+
+Menu item `Companies -> Company Points & Triggers`. A trigger runs its actions once per Company.
+
+Trigger types:
+- **Points**: the Company reaches a minimum calculated score.
+- **Company member activity**: a Contact of the Company is active (anything that changes `last active`, e.g. page visit, email open, link click, form submit). Options: first activity in the Company ever, first activity in 30 days, first activity of every new Contact, every activity, every activity of a known Contact. Only the Contact's primary Company counts.
+
+Optional: limit a trigger to Companies in (or not in) Company Segments.
+
+Actions:
+- Modify Company Segments
+- Modify Contact Campaigns (youngest/oldest/most recently active/all (known) Contacts, or the placeholder Contact)
+- Send an email to users. `{contactfield=...}` tokens are replaced with Company fields.
+
+The calculated score (Company field `Score Calculated`) = Company points + average points of all Contacts with points (rounded up). It is updated, and point triggers are executed, by a console command to be used as a cron job:
+
+```
+php bin/console leuchtfeuer:abm:points-update
+```
+
+Permissions: the core `Points - Triggers` permissions apply.
+
+Migrating from the `Company Points by Leuchtfeuer` plugin: remove the old plugin folder, then update the plugins. Triggers, actions and the trigger history are kept. `Modify Company Tags` actions are not executed, because Company Tags are not supported.
+
 ## API support
 
 Standard CRUD endpoints are available for managing Company Segments:

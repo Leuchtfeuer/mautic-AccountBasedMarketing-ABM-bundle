@@ -31,6 +31,11 @@ return function (ContainerConfigurator $configurator): void {
     $services->alias('mautic.integration.leuchtfeueraccountbasedmarketingabm.configuration', ConfigSupport::class);
 
     $services->alias('mautic.abm.model.company_segment', MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Model\CompanySegmentModel::class);
+    $services->alias('mautic.company_points.model.trigger', MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Model\CompanyTriggerModel::class);
+
+    $services->set(Mautic\LeadBundle\Entity\LeadRepository::class, MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\LeadRepositoryDecorated::class)
+        ->tag(Doctrine\Bundle\DoctrineBundle\DependencyInjection\Compiler\ServiceRepositoryCompilerPass::REPOSITORY_SERVICE_TAG)
+        ->call('setUniqueIdentifiersOperator', ['%mautic.contact_unique_identifiers_operator%']);
 
     // Registers the companysegment search command on the company repository.
     $services->set(MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Model\CompanyModelDecorated::class)
