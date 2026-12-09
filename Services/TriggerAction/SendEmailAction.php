@@ -11,6 +11,7 @@ use Mautic\LeadBundle\Entity\Company;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Form\Type\CompanySubmitActionEmailType;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Model\CompanySegmentModel;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Services\CompanyScoreCalculator;
+use Psr\Log\LoggerInterface;
 
 /**
  * Sends an email to users. The company fields replace the {contactfield=...} tokens.
@@ -20,6 +21,7 @@ final readonly class SendEmailAction implements TriggerActionInterface
     public function __construct(
         private EmailModel $emailModel,
         private CompanySegmentModel $companySegmentModel,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -52,7 +54,7 @@ final readonly class SendEmailAction implements TriggerActionInterface
 
         $fields = $company->getProfileFields();
 
-        $this->emailModel->sendEmailToUser(
+        $errors = $this->emailModel->sendEmailToUser(
             $email,
             array_values(array_unique($userIds)),
             // The company is not a contact, so it has no contact ID and no companies.
@@ -69,6 +71,14 @@ final readonly class SendEmailAction implements TriggerActionInterface
             $this->toArray($properties['cc'] ?? null),
             $this->toArray($properties['bcc'] ?? null),
         );
+
+        if (is_array($errors) && [] !== $errors) {
+            $this->logger->warning('Company trigger email could not be sent to all recipients.', [
+                'emailId'   => $email->getId(),
+                'companyId' => $company->getId(),
+                'errors'    => $errors,
+            ]);
+        }
     }
 
     private function getSegmentNames(Company $company): string
