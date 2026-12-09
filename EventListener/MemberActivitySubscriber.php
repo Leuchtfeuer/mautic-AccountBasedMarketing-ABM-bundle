@@ -10,6 +10,7 @@ use Mautic\LeadBundle\Event\LeadChangeCompanyEvent;
 use Mautic\LeadBundle\Event\LeadEvent;
 use Mautic\LeadBundle\LeadEvents;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Event\ContactActivityEvent;
+use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Integration\Config;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Services\MemberActivityTrigger;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
@@ -23,6 +24,7 @@ final readonly class MemberActivitySubscriber implements EventSubscriberInterfac
     public function __construct(
         private MemberActivityTrigger $memberActivityTrigger,
         private EntityManagerInterface $entityManager,
+        private Config $config,
     ) {
     }
 
@@ -41,7 +43,11 @@ final readonly class MemberActivitySubscriber implements EventSubscriberInterfac
      */
     public function onContactActivity(ContactActivityEvent $event): void
     {
-        $contact = $this->entityManager->find(Lead::class, $event->getContactId());
+        if (!$this->config->isPublished()) {
+            return;
+        }
+
+        $contact =$this->entityManager->find(Lead::class, $event->getContactId());
         if (!$contact instanceof Lead) {
             return;
         }
@@ -71,7 +77,7 @@ final readonly class MemberActivitySubscriber implements EventSubscriberInterfac
     {
         $contact    = $event->getLead();
         $lastActive = $contact->getLastActive();
-        if (!$event->wasAdded() || null === $lastActive) {
+        if (!$event->wasAdded() || null === $lastActive || !$this->config->isPublished()) {
             return;
         }
 
