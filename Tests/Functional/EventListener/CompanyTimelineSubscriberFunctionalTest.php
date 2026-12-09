@@ -7,10 +7,14 @@ namespace MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Tests\Functiona
 use Mautic\CoreBundle\Test\MauticMysqlTestCase;
 use Mautic\LeadBundle\Entity\Company;
 use Mautic\LeadBundle\Entity\Lead;
+use Mautic\LeadBundle\Event\CompanyEvent;
+use Mautic\LeadBundle\LeadEvents;
 use Mautic\LeadBundle\Model\CompanyModel;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Model\CompanySegmentModel;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Model\CompanyTimelineModel;
+use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Services\CompanyScoreCalculator;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Tests\Functional\CreateCompanySegmentTestEntitiesTrait;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 final class CompanyTimelineSubscriberFunctionalTest extends MauticMysqlTestCase
 {
@@ -45,6 +49,20 @@ final class CompanyTimelineSubscriberFunctionalTest extends MauticMysqlTestCase
 
         $this->assertSame('Alpha', $result['events'][0]['eventLabel']['label']);
         $this->assertSame(2, $result['total']);
+    }
+
+    public function testTimelineShowsScoreChanges(): void
+    {
+        $this->publishAbmIntegration();
+        $company = $this->createCompany();
+        $company->addUpdatedField(CompanyScoreCalculator::FIELD_ALIAS, 15, '5');
+        self::getContainer()->get(EventDispatcherInterface::class)->dispatch(new CompanyEvent($company), LeadEvents::COMPANY_POST_SAVE);
+
+        $events = self::getContainer()->get(CompanyTimelineModel::class)
+            ->getEngagements($company, ['includeEvents' => ['company.points.changed']])['events'];
+
+        $this->assertSame(['company.points.changed'], array_column($events, 'event'));
+        $this->assertSame('Company points changed from 5 to 15', $events[0]['eventLabel']);
     }
 
     /**

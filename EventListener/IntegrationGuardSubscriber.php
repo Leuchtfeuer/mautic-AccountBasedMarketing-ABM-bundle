@@ -20,6 +20,7 @@ final readonly class IntegrationGuardSubscriber implements EventSubscriberInterf
         'mautic_company_segments_',
         'mautic_company_timeline_',
         'mautic_api_companysegment',
+        'mautic_company_pointtrigger',
     ];
 
     private const AJAX_ACTION_PREFIX = 'plugin:leuchtfeuerAccountBasedMarketingAbm:';

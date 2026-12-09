@@ -15,6 +15,7 @@ use Mautic\LeadBundle\LeadEvents;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\CompanyEventLogRepository;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Event\CompanySegmentChangeEvent;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Integration\Config;
+use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Services\CompanyScoreCalculator;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 final class CompanyEventLogSubscriber implements EventSubscriberInterface
@@ -88,6 +89,12 @@ final class CompanyEventLogSubscriber implements EventSubscriberInterface
 
     public function onCompanyPostSave(CompanyEvent $event): void
     {
+        $scoreChange = $event->getChanges()['fields'][CompanyScoreCalculator::FIELD_ALIAS] ?? null;
+        if (null !== $scoreChange && $this->config->isPublished()) {
+            $company = $event->getCompany();
+            $this->log($company, 'company_points', 'changed', $company->getId(), ['changes' => ['from' => $scoreChange[0], 'to' => $scoreChange[1]]]);
+        }
+
         if (null === $this->currentImport) {
             return;
         }
