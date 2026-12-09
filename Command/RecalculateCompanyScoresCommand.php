@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Command;
 
+use Doctrine\ORM\EntityManagerInterface;
 use Mautic\CacheBundle\Cache\CacheProviderInterface;
 use Mautic\CoreBundle\Command\ModeratedCommand;
 use Mautic\CoreBundle\Helper\CoreParametersHelper;
@@ -36,6 +37,7 @@ final class RecalculateCompanyScoresCommand extends ModeratedCommand
         private readonly CompanyTriggerExecutor $triggerExecutor,
         private readonly CompanyTriggerEventRepository $triggerEventRepository,
         private readonly CacheProviderInterface $cache,
+        private readonly EntityManagerInterface $entityManager,
         PathsHelper $pathsHelper,
         CoreParametersHelper $coreParametersHelper,
     ) {
@@ -95,6 +97,9 @@ final class RecalculateCompanyScoresCommand extends ModeratedCommand
             }
 
             $processed += count($companies);
+
+            // Frees the memory of the processed batch. The trigger events are only read after this.
+            $this->entityManager->clear();
         } while (count($companies) === $limit && (null === $maxCompanies || $processed < $maxCompanies));
 
         if (null !== $maxCompanies) {
