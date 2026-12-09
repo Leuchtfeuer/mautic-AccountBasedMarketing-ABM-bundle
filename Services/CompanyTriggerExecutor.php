@@ -10,6 +10,7 @@ use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\CompanyTrigger
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\CompanyTriggerLogRepository;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\SegmentCompanyRepository;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Model\CompanyTriggerModel;
+use Psr\Log\LoggerInterface;
 
 final readonly class CompanyTriggerExecutor
 {
@@ -17,6 +18,7 @@ final readonly class CompanyTriggerExecutor
         private CompanyTriggerModel $triggerModel,
         private CompanyTriggerLogRepository $logRepository,
         private SegmentCompanyRepository $segmentCompanyRepository,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -51,7 +53,11 @@ final readonly class CompanyTriggerExecutor
             } catch (\Throwable $exception) {
                 $this->logRepository->release((int) $triggerEvent->getId(), $companyId);
 
-                throw $exception;
+                $this->logger->error('Company trigger action failed: '.$exception->getMessage(), [
+                    'exception'      => $exception,
+                    'triggerEventId' => $triggerEvent->getId(),
+                    'companyId'      => $companyId,
+                ]);
             }
         }
     }
