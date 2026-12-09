@@ -62,7 +62,7 @@ final class CompanyTimelineSubscriberFunctionalTest extends MauticMysqlTestCase
             ->getEngagements($company, ['includeEvents' => ['company.points.changed']])['events'];
 
         $this->assertSame(['company.points.changed'], array_column($events, 'event'));
-        $this->assertSame('Company score changed from 5 to 15', $events[0]['eventLabel']);
+        $this->assertSame('Company points changed from 5 to 15', $events[0]['eventLabel']);
     }
 
     /**

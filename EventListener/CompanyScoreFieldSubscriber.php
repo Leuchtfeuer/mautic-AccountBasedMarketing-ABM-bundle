@@ -40,7 +40,7 @@ final readonly class CompanyScoreFieldSubscriber implements EventSubscriberInter
 
         $field = new LeadField();
         $field->setAlias(CompanyScoreCalculator::FIELD_ALIAS);
-        $field->setLabel('Score Calculated');
+        $field->setLabel('Calculated Points');
         $field->setType('number');
         $field->setObject('company');
         $field->setGroup('core');

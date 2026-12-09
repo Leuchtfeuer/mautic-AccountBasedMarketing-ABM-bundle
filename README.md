@@ -83,7 +83,7 @@ The Company detail view has a new `History` tab. It shows Company events (create
 Menu item `Companies -> Company Points & Triggers`. A trigger runs its actions once per Company.
 
 Trigger types:
-- **Points**: the Company reaches a minimum calculated score.
+- **Points**: the Company reaches a minimum of calculated points.
 - **Company member activity**: a Contact of the Company is active (anything that changes `last active`, e.g. page visit, email open, link click, form submit). Options: first activity in the Company ever, first activity in 30 days, first activity of every new Contact, every activity, every activity of a known Contact. Only the Contact's primary Company counts.
 
 Optional: limit a trigger to Companies in (or not in) Company Segments.
@@ -93,7 +93,7 @@ Actions:
 - Modify Contact Campaigns (youngest/oldest/most recently active/all (known) Contacts, or the placeholder Contact)
 - Send an email to users. `{contactfield=...}` tokens are replaced with Company fields.
 
-The calculated score (Company field `Score Calculated`) = Company points + average points of all Contacts with points (rounded up). It is updated, and point triggers are executed, by a console command to be used as a cron job:
+The calculated points (Company field `Calculated Points`) = Company points + average points of all Contacts with points (rounded up). It is updated, and point triggers are executed, by a console command to be used as a cron job:
 
 ```
 php bin/console leuchtfeuer:abm:points-update
