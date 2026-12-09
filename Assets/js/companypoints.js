@@ -36,7 +36,7 @@ Mautic.companypointTriggerEventOnLoad = function (container, response) {
         return;
     }
 
-    var eventId = '#triggerEvent_' + response.eventId;
+    const eventId = '#triggerEvent_' + response.eventId;
     if (mQuery(eventId).length) {
         mQuery(eventId).replaceWith(response.eventHtml);
     } else {
