@@ -24,7 +24,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 #[AsCommand(
     name: 'leuchtfeuer:abm:points-update',
-    description: 'Recalculate company scores and execute the point triggers.',
+    description: 'Recalculate company points and execute the point triggers.',
 )]
 final class RecalculateCompanyScoresCommand extends ModeratedCommand
 {
@@ -56,7 +56,7 @@ final class RecalculateCompanyScoresCommand extends ModeratedCommand
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         if (!$this->config->isPublished()) {
-            $output->writeln('<comment>The ABM plugin is not published. Skipping company score recalculation.</comment>');
+            $output->writeln('<comment>The ABM plugin is not published. Skipping company points recalculation.</comment>');
 
             return Command::SUCCESS;
         }
@@ -107,7 +107,7 @@ final class RecalculateCompanyScoresCommand extends ModeratedCommand
             $this->cache->save($cursorItem->set(count($companies) < $limit ? 0 : $cursor));
         }
 
-        $output->writeln("<info>Company scores recalculated: {$processed}</info>");
+        $output->writeln("<info>Company points recalculated: {$processed}</info>");
 
         $this->completeRun();
 

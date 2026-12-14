@@ -30,7 +30,7 @@ final class RecalculateCompanyScoresCommandTest extends MauticMysqlTestCase
     {
         $commandTester = $this->testSymfonyCommand('leuchtfeuer:abm:points-update');
 
-        $this->assertStringContainsString('Company scores recalculated: 0', $commandTester->getDisplay());
+        $this->assertStringContainsString('Company points recalculated: 0', $commandTester->getDisplay());
     }
 
     public function testIntegrationNotPublished(): void
@@ -80,7 +80,7 @@ final class RecalculateCompanyScoresCommandTest extends MauticMysqlTestCase
 
         foreach ($runs as [$options, $processed]) {
             $commandTester = $this->testSymfonyCommand('leuchtfeuer:abm:points-update', $options);
-            $this->assertStringContainsString("Company scores recalculated: {$processed}", $commandTester->getDisplay());
+            $this->assertStringContainsString("Company points recalculated: {$processed}", $commandTester->getDisplay());
         }
     }
 
