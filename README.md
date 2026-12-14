@@ -59,6 +59,8 @@ In Campaigns, you now have a new Condition called `Company Segments`. It checks 
 
 In Dynamic Content, you can filter on Company Segment membership.
 
+In Forms, you now have a new Submit Action called `Match or create company by email domain`. It connects the Contact to the Company that matches the domain of the submitted email address, or creates a new Company for it. Free email providers and Contacts that already have a Company are skipped. If the [DOI plugin](https://github.com/Leuchtfeuer/mautic-DOI-bundle) is installed, the Action is also available in the actions after verification.
+
 To update the Company Segments based on their filters, there is a console command to be used as a cron job:
 
 ```
