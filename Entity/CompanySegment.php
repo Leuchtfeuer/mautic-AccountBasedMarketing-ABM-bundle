@@ -13,7 +13,6 @@ use Mautic\CategoryBundle\Entity\Category;
 use Mautic\CoreBundle\Doctrine\Mapping\ClassMetadataBuilder;
 use Mautic\CoreBundle\Entity\FormEntity;
 use Mautic\CoreBundle\Helper\DateTimeHelper;
-use Mautic\LeadBundle\Entity\Company;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Validator\Constraints\UniqueCompanySegmentAlias;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Mapping\ClassMetadata;
@@ -274,14 +273,6 @@ class CompanySegment extends FormEntity
         }
 
         $this->segmentCompanies->removeElement($segmentCompany);
-    }
-
-    public function hasCompany(Company $company): bool
-    {
-        return $this->segmentCompanies->exists(
-            static fn (int $key, SegmentCompany $segmentCompany): bool => $segmentCompany->getCompany() === $company
-                && !$segmentCompany->isManuallyRemoved()
-        );
     }
 
     public function getLastBuiltDate(): ?\DateTimeInterface

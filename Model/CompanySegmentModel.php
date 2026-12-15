@@ -335,10 +335,6 @@ class CompanySegmentModel extends FormModel
         $companyAddSegment = [];
         foreach ($companySegments as $companySegment) {
             assert($companySegment instanceof CompanySegment);
-            // The rebuild query already excludes existing memberships, and the collection check would load them all.
-            if (!$batchProcess && $companySegment->hasCompany($company)) {
-                continue;
-            }
 
             $segmentCompany = $this->getSegmentCompanyRepository()->findOneBy(
                 [
@@ -347,12 +343,14 @@ class CompanySegmentModel extends FormModel
                 ]
             );
 
+            $isAlreadyCounted = false;
+
             if (null !== $segmentCompany) {
-                if ($manuallyAdded && $segmentCompany->isManuallyRemoved()) {
+                if ($manuallyAdded && ($segmentCompany->isManuallyRemoved() || !$segmentCompany->isManuallyAdded())) {
+                    $isAlreadyCounted = !$segmentCompany->isManuallyRemoved();
                     $segmentCompany->setManuallyRemoved(false);
                     $segmentCompany->setManuallyAdded(true);
                 } else {
-                    // Detach from Doctrine, because the segment was manually removed and now is not manually added.
                     $this->em->detach($segmentCompany);
 
                     continue;
@@ -366,11 +364,12 @@ class CompanySegmentModel extends FormModel
                 $segmentCompany->setDateAdded($dateTimeManipulated);
             }
 
-            if (!$batchProcess) {
-                $companySegment->addSegmentCompany($segmentCompany);
+            $companyAddSegment[] = $segmentCompany;
+
+            if ($isAlreadyCounted) {
+                continue;
             }
 
-            $companyAddSegment[] = $segmentCompany;
             if (is_int($companySegment->getId())) {
                 $this->getCacheHelper()->incrementSegmentCompanyCount($companySegment->getId());
             }
@@ -387,8 +386,9 @@ class CompanySegmentModel extends FormModel
             $this->getSegmentCompanyRepository()->saveEntities($companyAddSegment);
         }
 
+        $this->getSegmentCompanyRepository()->detachEntities($companyAddSegment);
+
         if ($batchProcess) {
-            $this->getSegmentCompanyRepository()->detachEntities($companyAddSegment);
             $this->em->detach($company);
         }
     }
@@ -481,6 +481,26 @@ class CompanySegmentModel extends FormModel
         $userId = $this->userHelper->getUser()->getId();
 
         return array_filter($segments, static fn (array $segment): bool => $segment['createdBy'] === $userId);
+    }
+
+    /**
+     * @return array<array{id: string, name: string, alias: string, createdBy: int|null}>
+     */
+    public function getEditableCompanySegments(): array
+    {
+        return array_filter(
+            $this->getRepository()->getSegments(),
+            fn (array $segment): bool => $this->canEditCompanySegment($segment['createdBy'])
+        );
+    }
+
+    public function canEditCompanySegment(?int $createdBy): bool
+    {
+        return $this->security->hasEntityAccess(
+            $this->getPermissionBase().':editown',
+            $this->getPermissionBase().':editother',
+            $createdBy ?? 0
+        );
     }
 
     /**
