@@ -35,6 +35,15 @@ trait CreateCompanySegmentTestEntitiesTrait
         $this->em->flush();
     }
 
+    private function setCreatePlaceholderContactSetting(bool $enabled): void
+    {
+        $integration = $this->em->getRepository(Integration::class)->findOneBy(['name' => LeuchtfeuerAccountBasedMarketingAbmIntegration::NAME]);
+        $this->assertInstanceOf(Integration::class, $integration);
+        $integration->setFeatureSettings(['integration' => ['create_placeholder_contact' => $enabled]]);
+        $this->em->persist($integration);
+        $this->em->flush();
+    }
+
     private function createCompanyLead(Company $company, Lead $lead, bool $isPrimary = true): CompanyLead
     {
         $companyLead = new CompanyLead();
