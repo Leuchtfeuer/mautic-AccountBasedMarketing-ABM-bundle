@@ -21,8 +21,6 @@ final class ModifyCampaignsActionFunctionalTest extends MauticMysqlTestCase
 {
     use CompanyPointsTestTrait;
 
-    protected $useCleanupRollback = false;
-
     private CampaignFixtureHelper $campaignFixtureHelper;
 
     protected function setUp(): void
@@ -142,7 +140,7 @@ final class ModifyCampaignsActionFunctionalTest extends MauticMysqlTestCase
             'oldest-unknown'      => $this->createMember($company, false, new \DateTime('-31 days'), new \DateTime('-31 days')),
             'oldest-known'        => $this->createMember($company, true, new \DateTime('-9 days'), $recent),
             'most-recent-unknown' => $this->createMember($company, false, new \DateTime('-5 days'), new \DateTime('+30 minutes')),
-            'most-recent-known'   => $this->createMember($company, true, new \DateTime('-5 days'), new \DateTime()),
+            'most-recent-known'   => $this->createMember($company, true, new \DateTime('-5 days'), new \DateTime('-10 minutes')),
         ];
     }
 

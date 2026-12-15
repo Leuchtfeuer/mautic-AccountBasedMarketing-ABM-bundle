@@ -16,6 +16,7 @@ use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\CompanyTrigger
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Integration\Config;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Services\CompanyScoreCalculator;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Services\CompanyTriggerExecutor;
+use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Services\MemberActivityTrigger;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -24,7 +25,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 #[AsCommand(
     name: 'leuchtfeuer:abm:points-update',
-    description: 'Recalculate company points and execute the point triggers.',
+    description: 'Recalculate company points and execute the point and member activity triggers.',
 )]
 final class RecalculateCompanyScoresCommand extends ModeratedCommand
 {
@@ -38,6 +39,7 @@ final class RecalculateCompanyScoresCommand extends ModeratedCommand
         private readonly CompanyTriggerEventRepository $triggerEventRepository,
         private readonly CacheProviderInterface $cache,
         private readonly EntityManagerInterface $entityManager,
+        private readonly MemberActivityTrigger $memberActivityTrigger,
         PathsHelper $pathsHelper,
         CoreParametersHelper $coreParametersHelper,
     ) {
@@ -47,7 +49,7 @@ final class RecalculateCompanyScoresCommand extends ModeratedCommand
     protected function configure(): void
     {
         $this
-            ->addOption('--batch-limit', '-b', InputOption::VALUE_REQUIRED, 'Number of companies to process per batch.', 300)
+            ->addOption('--batch-limit', '-b', InputOption::VALUE_REQUIRED, 'Number of companies per batch. Also the number of active contacts per batch for the member activity triggers.', 300)
             ->addOption('--max-companies', '-m', InputOption::VALUE_REQUIRED, 'Maximum number of companies to process in this run. The next run continues with the following companies. Defaults to all.');
 
         parent::configure();
@@ -108,6 +110,9 @@ final class RecalculateCompanyScoresCommand extends ModeratedCommand
         }
 
         $output->writeln("<info>Company points recalculated: {$processed}</info>");
+
+        $activities = $this->memberActivityTrigger->process($batch);
+        $output->writeln("<info>Contact activities processed: {$activities}</info>");
 
         $this->completeRun();
 

@@ -7,101 +7,104 @@ namespace MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Services;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Mautic\LeadBundle\Entity\Company;
-use Mautic\LeadBundle\Entity\Lead;
+use Mautic\LeadBundle\Entity\CompanyLeadRepository;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\CompanyTrigger;
+use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\CompanyTriggerEvent;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\CompanyTriggerEventRepository;
-use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Integration\Config;
+use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\CompanyTriggerProcessedActivity;
+use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\CompanyTriggerProcessedActivityRepository;
 
 final readonly class MemberActivityTrigger
 {
     public function __construct(
-        private Config $config,
         private EntityManagerInterface $entityManager,
         private CompanyTriggerEventRepository $triggerEventRepository,
+        private CompanyTriggerProcessedActivityRepository $processedActivityRepository,
         private CompanyTriggerExecutor $triggerExecutor,
+        private CompanyLeadRepository $companyLeadRepository,
     ) {
     }
 
-    public function handle(Lead $contact, ?\DateTimeInterface $previousActivity, ?Company $company = null): void
+    /**
+     * Executes the member activity triggers for contacts whose last active date changed since it was processed.
+     *
+     * @return int number of processed contacts
+     */
+    public function process(int $batchSize): int
     {
-        if (!$contact->getId() || !$this->config->isPublished()) {
-            return;
-        }
-
         $triggerEvents = $this->triggerEventRepository->getPublishedByTriggerType(CompanyTrigger::TYPE_MEMBER_ACTIVITY);
-        if ([] === $triggerEvents) {
-            return;
-        }
+        $since         = $this->processedActivityRepository->getCheckpoint();
+        $processed     = 0;
 
-        $company ??= $this->getPrimaryCompany($contact);
+        do {
+            $activities = $this->processedActivityRepository->getUnprocessedActivity($since, $batchSize);
+
+            foreach ($activities as $activity) {
+                if ([] !== $triggerEvents) {
+                    $this->handle($activity, $triggerEvents);
+                }
+
+                $this->processedActivityRepository->markProcessed((int) $activity['id'], $activity['last_active']);
+            }
+
+            $processed += count($activities);
+
+            $this->entityManager->clear();
+        } while (count($activities) === $batchSize);
+
+        return $processed;
+    }
+
+    /**
+     * @param array{id: string, last_active: string, processed_last_active: ?string, firstname: ?string, lastname: ?string, email: ?string} $activity
+     * @param CompanyTriggerEvent[]                                                                                                         $triggerEvents
+     */
+    private function handle(array $activity, array $triggerEvents): void
+    {
+        $contactId      = (int) $activity['id'];
+        $primaryCompany = $this->companyLeadRepository->getCompaniesByLeadId($contactId, null, true)[0] ?? null;
+        $company        = null !== $primaryCompany ? $this->entityManager->find(Company::class, (int) $primaryCompany['company_id']) : null;
         if (null === $company) {
             return;
         }
 
-        $joined        = $this->getJoinDate($contact, $company);
-        $activeBefore  = null !== $previousActivity && (null === $joined || $previousActivity >= $joined);
-        $thirtyDaysAgo = new \DateTimeImmutable('-30 days', new \DateTimeZone('UTC'));
+        $utc                = new \DateTimeZone('UTC');
+        $lastActive         = new \DateTimeImmutable($activity['last_active'], $utc);
+        $previousActivity   = null !== $activity['processed_last_active'] ? new \DateTimeImmutable($activity['processed_last_active'], $utc) : null;
+        $dateAddedToCompany = $primaryCompany['date_associated'] ? new \DateTimeImmutable($primaryCompany['date_associated'], $utc) : null;
+        $activeBefore       = null !== $previousActivity && (null === $dateAddedToCompany || $previousActivity >= $dateAddedToCompany);
+        $thirtyDaysAgo      = $lastActive->modify('-30 days');
 
         $this->triggerExecutor->execute($company, $triggerEvents, fn (CompanyTrigger $trigger): bool => match ($trigger->getMemberActivity()) {
             CompanyTrigger::ACTIVITY_EVERY_OF_A_CONTACT     => true,
-            CompanyTrigger::ACTIVITY_EVERY_OF_KNOWN_CONTACT => $contact->getFirstname() || $contact->getLastname() || $contact->getEmail(),
+            CompanyTrigger::ACTIVITY_EVERY_OF_KNOWN_CONTACT => $activity['firstname'] || $activity['lastname'] || $activity['email'],
             CompanyTrigger::ACTIVITY_FIRST_OF_NEW_CONTACT   => null === $previousActivity,
-            CompanyTrigger::ACTIVITY_FIRST_EVER             => !$activeBefore && !$this->hasOtherActiveMember($company, $contact),
+            CompanyTrigger::ACTIVITY_FIRST_EVER             => !$activeBefore && !$this->hasOtherActiveMember($company, $contactId),
             CompanyTrigger::ACTIVITY_FIRST_WITHIN_30_DAYS   => (!$activeBefore || $previousActivity < $thirtyDaysAgo)
-                && !$this->hasOtherActiveMember($company, $contact, $thirtyDaysAgo),
+                && !$this->hasOtherActiveMember($company, $contactId, $thirtyDaysAgo),
             default => false,
         });
     }
 
-    private function hasOtherActiveMember(Company $company, Lead $contact, ?\DateTimeInterface $since = null): bool
+    private function hasOtherActiveMember(Company $company, int $contactId, ?\DateTimeInterface $since = null): bool
     {
         $qb = $this->getConnection()->createQueryBuilder()
             ->select('1')
             ->from(MAUTIC_TABLE_PREFIX.'companies_leads', 'cl')
-            ->join('cl', MAUTIC_TABLE_PREFIX.'leads', 'l', 'l.id = cl.lead_id')
+            ->join('cl', MAUTIC_TABLE_PREFIX.CompanyTriggerProcessedActivity::TABLE_NAME, 'a', 'a.lead_id = cl.lead_id')
             ->where('cl.company_id = :companyId')
             ->andWhere('cl.lead_id <> :contactId')
-            ->andWhere('l.last_active >= cl.date_added')
+            ->andWhere('a.processed_last_active >= cl.date_added')
             ->setParameter('companyId', $company->getId())
-            ->setParameter('contactId', $contact->getId())
+            ->setParameter('contactId', $contactId)
             ->setMaxResults(1);
 
         if (null !== $since) {
-            $qb->andWhere('l.last_active >= :since')
+            $qb->andWhere('a.processed_last_active >= :since')
                 ->setParameter('since', $since->format('Y-m-d H:i:s'));
         }
 
         return false !== $qb->executeQuery()->fetchOne();
-    }
-
-    private function getPrimaryCompany(Lead $contact): ?Company
-    {
-        $companyId = $this->getConnection()->createQueryBuilder()
-            ->select('company_id')
-            ->from(MAUTIC_TABLE_PREFIX.'companies_leads')
-            ->where('lead_id = :contactId')
-            ->andWhere('is_primary = 1')
-            ->setParameter('contactId', $contact->getId())
-            ->setMaxResults(1)
-            ->executeQuery()
-            ->fetchOne();
-
-        return $companyId ? $this->entityManager->find(Company::class, (int) $companyId) : null;
-    }
-
-    public function getJoinDate(Lead $contact, Company $company): ?\DateTimeImmutable
-    {
-        $dateAdded = $this->getConnection()->createQueryBuilder()
-            ->select('date_added')
-            ->from(MAUTIC_TABLE_PREFIX.'companies_leads')
-            ->where('lead_id = :contactId')
-            ->andWhere('company_id = :companyId')
-            ->setParameter('contactId', $contact->getId())
-            ->setParameter('companyId', $company->getId())
-            ->executeQuery()
-            ->fetchOne();
-
-        return $dateAdded ? new \DateTimeImmutable($dateAdded, new \DateTimeZone('UTC')) : null;
     }
 
     private function getConnection(): Connection

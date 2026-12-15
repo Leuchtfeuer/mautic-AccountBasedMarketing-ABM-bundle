@@ -2,18 +2,19 @@
 
 declare(strict_types=1);
 
-namespace MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Tests\Functional\EventListener;
+namespace MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Tests\Functional\Services;
 
 use Mautic\CoreBundle\Test\MauticMysqlTestCase;
 use Mautic\EmailBundle\Entity\Email;
 use Mautic\LeadBundle\Entity\Company;
-use Mautic\LeadBundle\Entity\LeadRepository;
+use Mautic\LeadBundle\Entity\Lead;
+use Mautic\LeadBundle\Tracker\ContactTracker;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\CompanySegment;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\CompanyTrigger;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Tests\Functional\CompanyPointsTestTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 
-final class MemberActivitySubscriberFunctionalTest extends MauticMysqlTestCase
+final class MemberActivityTriggerFunctionalTest extends MauticMysqlTestCase
 {
     use CompanyPointsTestTrait;
 
@@ -116,18 +117,6 @@ final class MemberActivitySubscriberFunctionalTest extends MauticMysqlTestCase
         $this->assertCompanyInSegment(true, $company, $this->targetSegment);
     }
 
-    public function testActivityUsesStoredLastActiveWhenEntityHasNewOne(): void
-    {
-        $this->createTargetSegmentTrigger(CompanyTrigger::ACTIVITY_FIRST_OF_NEW_CONTACT);
-        $company = $this->createCompany('Pending Inc.');
-        $contact = $this->createContact('pending@example.com', null, $company);
-
-        $contact->setLastActive(new \DateTime());
-        self::getContainer()->get(LeadRepository::class)->updateLastActive($contact->getId());
-
-        $this->assertCompanyInSegment(true, $company, $this->targetSegment);
-    }
-
     public function testFirstActivityOfNewContactDoesNotTriggerForOldContact(): void
     {
         $this->createTargetSegmentTrigger(CompanyTrigger::ACTIVITY_FIRST_OF_NEW_CONTACT);
@@ -162,6 +151,10 @@ final class MemberActivitySubscriberFunctionalTest extends MauticMysqlTestCase
         $this->emulateActivity('page_visit', $contact);
         $this->assertCount(1, $this->getMailerMessagesByToAddress('admin@example.com'));
 
+        // The command cleared the entity manager, so the tracked contact of the previous request is detached.
+        self::getContainer()->get(ContactTracker::class)->reset();
+        $contact = $this->em->find(Lead::class, $contact->getId());
+        $this->assertInstanceOf(Lead::class, $contact);
         $this->emulateActivity('page_visit', $contact);
         $this->assertCount(1, $this->getMailerMessagesByToAddress('admin@example.com'));
     }
@@ -175,6 +168,7 @@ final class MemberActivitySubscriberFunctionalTest extends MauticMysqlTestCase
             'mauticform[email]'   => 'test@example.com',
             'mauticform[company]' => 'Test Company',
         ]);
+        $this->processActivity();
 
         $company = $this->em->getRepository(Company::class)->findOneBy(['name' => 'Test Company']);
         $this->assertInstanceOf(Company::class, $company);

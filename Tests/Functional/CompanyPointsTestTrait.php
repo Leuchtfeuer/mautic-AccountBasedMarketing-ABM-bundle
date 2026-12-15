@@ -18,6 +18,7 @@ use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\CompanySegment
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\CompanyTrigger;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\CompanyTriggerEvent;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\SegmentCompany;
+use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Migrations\Version_7_1_0_4;
 use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -113,8 +114,16 @@ trait CompanyPointsTestTrait
         $this->assertCount($expected ? 1 : 0, $memberships);
     }
 
+    /**
+     * The activity of the contacts created so far counts as processed, like after the migration.
+     */
     private function emulateActivity(string $method, Lead $contact): void
     {
+        $migration = new Version_7_1_0_4($this->em, MAUTIC_TABLE_PREFIX);
+        if ($migration->shouldExecute()) {
+            $migration->execute();
+        }
+
         $this->logoutUser();
 
         match ($method) {
@@ -126,6 +135,13 @@ trait CompanyPointsTestTrait
         };
 
         $this->assertFalse($this->client->getResponse()->isServerError());
+
+        $this->processActivity();
+    }
+
+    private function processActivity(): void
+    {
+        $this->testSymfonyCommand('leuchtfeuer:abm:points-update');
     }
 
     private function emulateEmailLinkClicked(Lead $contact): void

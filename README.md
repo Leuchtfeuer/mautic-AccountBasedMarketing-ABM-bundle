@@ -93,11 +93,13 @@ Actions:
 - Modify Contact Campaigns (youngest/oldest/most recently active/all (known) Contacts, or the placeholder Contact)
 - Send an email to users. `{contactfield=...}` tokens are replaced with Company fields.
 
-The calculated points (Company field `Calculated Points`) = Company points + average points of all Contacts with points (rounded up). It is updated, and point triggers are executed, by a console command to be used as a cron job:
+The calculated points (Company field `Calculated Points`) = Company points + average points of all Contacts with points (rounded up). It is updated, and all triggers are executed, by a console command to be used as a cron job:
 
 ```
 php bin/console leuchtfeuer:abm:points-update
 ```
+
+Member activity triggers are executed by this command, so up to one cron interval after the activity.
 
 Permissions: the core `Points - Triggers` permissions apply.
 

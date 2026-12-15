@@ -14,8 +14,6 @@ final class RecalculateCompanyScoresCommandPointTriggerTest extends MauticMysqlT
 {
     use CompanyPointsTestTrait;
 
-    protected $useCleanupRollback = false;
-
     private CompanySegment $targetSegment;
 
     private Company $company;
