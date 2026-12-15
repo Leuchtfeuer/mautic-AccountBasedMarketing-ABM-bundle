@@ -11,15 +11,15 @@ use Mautic\LeadBundle\Entity\CompanyLeadRepository;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\CompanyTrigger;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\CompanyTriggerEvent;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\CompanyTriggerEventRepository;
-use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\CompanyTriggerProcessedActivity;
-use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\CompanyTriggerProcessedActivityRepository;
+use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\LeadProcessedCompanyMemberActivity;
+use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\LeadProcessedCompanyMemberActivityRepository;
 
 final readonly class MemberActivityTrigger
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
         private CompanyTriggerEventRepository $triggerEventRepository,
-        private CompanyTriggerProcessedActivityRepository $processedActivityRepository,
+        private LeadProcessedCompanyMemberActivityRepository $processedActivityRepository,
         private CompanyTriggerExecutor $triggerExecutor,
         private CompanyLeadRepository $companyLeadRepository,
     ) {
@@ -56,8 +56,8 @@ final readonly class MemberActivityTrigger
     }
 
     /**
-     * @param array{id: string, last_active: string, processed_last_active: ?string, firstname: ?string, lastname: ?string, email: ?string} $activity
-     * @param CompanyTriggerEvent[]                                                                                                         $triggerEvents
+     * @param array{id: string, last_active: string, processed_last_active_date: ?string, firstname: ?string, lastname: ?string, email: ?string} $activity
+     * @param CompanyTriggerEvent[]                                                                                                              $triggerEvents
      */
     private function handle(array $activity, array $triggerEvents): void
     {
@@ -70,7 +70,7 @@ final readonly class MemberActivityTrigger
 
         $utc                = new \DateTimeZone('UTC');
         $lastActive         = new \DateTimeImmutable($activity['last_active'], $utc);
-        $previousActivity   = null !== $activity['processed_last_active'] ? new \DateTimeImmutable($activity['processed_last_active'], $utc) : null;
+        $previousActivity   = null !== $activity['processed_last_active_date'] ? new \DateTimeImmutable($activity['processed_last_active_date'], $utc) : null;
         $dateAddedToCompany = $primaryCompany['date_associated'] ? new \DateTimeImmutable($primaryCompany['date_associated'], $utc) : null;
         $activeBefore       = null !== $previousActivity && (null === $dateAddedToCompany || $previousActivity >= $dateAddedToCompany);
         $thirtyDaysAgo      = $lastActive->modify('-30 days');
@@ -91,16 +91,16 @@ final readonly class MemberActivityTrigger
         $qb = $this->getConnection()->createQueryBuilder()
             ->select('1')
             ->from(MAUTIC_TABLE_PREFIX.'companies_leads', 'cl')
-            ->join('cl', MAUTIC_TABLE_PREFIX.CompanyTriggerProcessedActivity::TABLE_NAME, 'a', 'a.lead_id = cl.lead_id')
+            ->join('cl', MAUTIC_TABLE_PREFIX.LeadProcessedCompanyMemberActivity::TABLE_NAME, 'a', 'a.lead_id = cl.lead_id')
             ->where('cl.company_id = :companyId')
             ->andWhere('cl.lead_id <> :contactId')
-            ->andWhere('a.processed_last_active >= cl.date_added')
+            ->andWhere('a.processed_last_active_date >= cl.date_added')
             ->setParameter('companyId', $company->getId())
             ->setParameter('contactId', $contactId)
             ->setMaxResults(1);
 
         if (null !== $since) {
-            $qb->andWhere('a.processed_last_active >= :since')
+            $qb->andWhere('a.processed_last_active_date >= :since')
                 ->setParameter('since', $since->format('Y-m-d H:i:s'));
         }
 
