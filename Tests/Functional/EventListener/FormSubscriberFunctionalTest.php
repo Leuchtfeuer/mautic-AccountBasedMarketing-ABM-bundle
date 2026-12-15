@@ -109,6 +109,19 @@ final class FormSubscriberFunctionalTest extends MauticMysqlTestCase
         $this->assertSame(1, $this->em->getRepository(Company::class)->count([]));
     }
 
+    public function testIgnoresSoftDeletedCompanyOfContact(): void
+    {
+        $deletedCompany = $this->createCompany('Other Inc', null);
+        $this->em->getConnection()->update(MAUTIC_TABLE_PREFIX.'companies', ['deleted' => '2026-01-01 00:00:00'], ['id' => $deletedCompany->getId()]);
+        $this->createCompanyLead($deletedCompany, $this->createContact('jane@acme.com'));
+
+        $this->submitForm('jane@acme.com');
+
+        $newCompany = $this->em->getRepository(Company::class)->findOneBy(['name' => 'acme.com']);
+        $this->assertInstanceOf(Company::class, $newCompany);
+        $this->assertContains($newCompany->getId(), $this->getCompanyIdsOfContact('jane@acme.com'));
+    }
+
     public function testIgnoresFreemailDomain(): void
     {
         $this->submitForm('jane@gmail.com');

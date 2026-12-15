@@ -72,7 +72,7 @@ final readonly class FormSubscriber implements EventSubscriberInterface
         }
 
         $lead = $event->getSubmission()->getLead();
-        if (null === $lead || [] !== $this->companyModel->getCompanyLeadRepository()->getCompaniesByLeadId($lead->getId())) {
+        if (null === $lead || $this->hasActiveCompany((int) $lead->getId())) {
             return;
         }
 
@@ -91,6 +91,19 @@ final readonly class FormSubscriber implements EventSubscriberInterface
         $company->setWebsite('https://'.$domain);
         $this->companyModel->saveEntity($company);
         $this->companyModel->addLeadToCompany($company, $lead);
+    }
+
+    private function hasActiveCompany(int $leadId): bool
+    {
+        return false !== $this->connection->createQueryBuilder()
+            ->select('1')
+            ->from(MAUTIC_TABLE_PREFIX.'companies_leads', 'cl')
+            ->innerJoin('cl', MAUTIC_TABLE_PREFIX.'companies', 'c', 'c.id = cl.company_id AND c.deleted IS NULL')
+            ->where('cl.lead_id = :leadId')
+            ->setParameter('leadId', $leadId)
+            ->setMaxResults(1)
+            ->executeQuery()
+            ->fetchOne();
     }
 
     private function findCompanyIdByWebsite(string $domain): ?int
