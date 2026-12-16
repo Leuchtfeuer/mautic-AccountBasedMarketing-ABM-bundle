@@ -56,7 +56,7 @@ If enabled, every saved Company gets a placeholder Contact. It can be used to ru
 
 The plugin brings a new menu item `Companies -> Company Segments`. Here you can create and manage your Company Segments, and see the number of Companies in each Segment.
 
-Company Segments are populated automatically based on their filters. Filters can be based on Company attributes, Contact attributes, or Contact Segment Membership.
+Company Segments are populated automatically based on their filters. Filters can be based on Company attributes, Contact attributes, Contact Segment membership, or membership in other Company Segments.
 
 You can filter for Company Segments in the Company list view. Just enter `companysegment:<company segment alias>` in the filter.
 
@@ -66,7 +66,7 @@ In Campaigns, you now have a new Action called `Modify Company Segments`. It add
 
 In Campaigns, you now have a new Condition called `Company Segments`. It checks the Company Segments of the contact's primary Company.
 
-In Dynamic Content, you can filter on Company Segment membership.
+In Contact Segments, Dynamic Web Content and Dynamic Content in emails, you can filter on Company Segment membership.
 
 To update the Company Segments based on their filters, there is a console command to be used as a cron job:
 
@@ -101,9 +101,11 @@ php bin/console leuchtfeuer:abm:points-update
 
 Member activity triggers are executed by this command, so up to one cron interval after the activity.
 
-Permissions: the core `Points - Triggers` permissions apply.
-
 Migrating from the `Company Points by Leuchtfeuer` plugin: remove the old plugin folder, then update the plugins. Triggers, actions and the trigger history are kept. `Modify Company Tags` actions are not executed, because Company Tags are not supported.
+
+## Permissions
+
+The plugin has no permissions of its own. It uses the core Segment, Contact and Points permissions.
 
 ## API support
 
