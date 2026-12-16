@@ -108,4 +108,24 @@ final class AjaxController extends CommonAjaxController
             'companyCount' => $companyCount,
         ]);
     }
+
+    public function reorderTriggerEventsAction(Request $request): JsonResponse
+    {
+        if (true !== $this->security->isGranted(['point:triggers:edit', 'point:triggers:create'], 'MATCH_ONE')) {
+            $this->throwAccessDenied();
+        }
+
+        $session    = $request->getSession();
+        $sessionKey = CompanyTriggerController::getEventsSessionKey((string) $request->request->get('triggerId'));
+        $events     = $session->get($sessionKey, []);
+        $order      = array_intersect_key(array_flip($request->request->all('triggerEvent')), $events);
+
+        if ([] === $order) {
+            return $this->sendJsonResponse(['success' => 0]);
+        }
+
+        $session->set($sessionKey, array_replace($order, $events));
+
+        return $this->sendJsonResponse(['success' => 1]);
+    }
 }

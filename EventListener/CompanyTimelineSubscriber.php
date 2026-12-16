@@ -22,6 +22,7 @@ final readonly class CompanyTimelineSubscriber implements EventSubscriberInterfa
         'company.contact.added'   => ['lead', 'added', 'ri-user-add-line'],
         'company.contact.removed' => ['lead', 'removed', 'ri-user-unfollow-line'],
         'company.import'          => ['import', null, 'ri-import-line'],
+        'company.points.changed'  => ['company_points', 'changed', 'ri-trophy-line'],
     ];
 
     public function __construct(
@@ -102,6 +103,10 @@ final readonly class CompanyTimelineSubscriber implements EventSubscriberInterfa
                 'eventLabel' => match ($object) {
                     'company_segment' => $this->createLabel($properties['company_segment_name'] ?? '#'.$objectId, 'mautic_company_segments_action', ['objectAction' => 'view', 'objectId' => $objectId]),
                     'lead'            => $this->createLabel(($properties['contact_name'] ?? '') ?: '#'.$objectId, 'mautic_contact_action', ['objectAction' => 'view', 'objectId' => $objectId]),
+                    'company_points'  => $this->translator->trans('mautic.abm.timeline.company.points.changed.label', [
+                        '%from%' => (int) ($properties['changes']['from'] ?? 0),
+                        '%to%'   => (int) ($properties['changes']['to'] ?? 0),
+                    ]),
                     default           => $this->createLabel($properties['file'] ?? '#'.$objectId, 'mautic_import_action', ['object' => 'company', 'objectAction' => 'view', 'objectId' => $objectId]),
                 },
                 'timestamp'  => new \DateTime((string) $log['date_added'], new \DateTimeZone('UTC')),
