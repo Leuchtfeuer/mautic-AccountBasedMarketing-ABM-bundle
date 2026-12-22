@@ -28,6 +28,19 @@ return [
                         ],
                     ],
                 ],
+                'mautic.company_points.menu.index' => [
+                    'access'   => 'point:triggers:view',
+                    'route'    => 'mautic_company_pointtrigger_index',
+                    'parent'   => 'mautic.companies.menu.index',
+                    'priority' => 10,
+                    'checks'   => [
+                        'integration' => [
+                            MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Integration\LeuchtfeuerAccountBasedMarketingAbmIntegration::NAME => [
+                                'enabled' => true,
+                            ],
+                        ],
+                    ],
+                ],
                 // Makes "Companies" itself clickable as a sub item below the
                 // core "Companies" node that now acts as the parent.
                 'mautic.companies.menu.sub.index' => [
@@ -64,6 +77,18 @@ return [
             'mautic_company_segments_batch_company_view' => [
                 'path'       => '/company-segments/batch/company/view',
                 'controller' => MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Controller\BatchCompanySegmentController::class.'::indexAction',
+            ],
+            'mautic_company_pointtriggerevent_action' => [
+                'path'       => '/company/points/triggers/events/{objectAction}/{objectId}',
+                'controller' => MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Controller\CompanyTriggerEventController::class.'::executeAction',
+            ],
+            'mautic_company_pointtrigger_index' => [
+                'path'       => '/company/points/triggers/{page}',
+                'controller' => MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Controller\CompanyTriggerController::class.'::indexAction',
+            ],
+            'mautic_company_pointtrigger_action' => [
+                'path'       => '/company/points/triggers/{objectAction}/{objectId}',
+                'controller' => MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Controller\CompanyTriggerController::class.'::executeAction',
             ],
             'mautic_company_timeline_action' => [
                 'path'         => '/company-timeline/{companyId}/{page}',

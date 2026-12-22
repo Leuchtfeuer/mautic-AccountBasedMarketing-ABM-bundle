@@ -22,6 +22,7 @@ class CompanyEventLogRepository extends CommonRepository
         'company_segment' => 'company_segment_name',
         'lead'            => 'contact_name',
         'import'          => 'file',
+        'company_points'  => 'changes.to',
     ];
 
     public function getTableAlias(): string

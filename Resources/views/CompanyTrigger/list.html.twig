@@ -1,0 +1,96 @@
+{% if items|length > 0 %}
+    <div class="table-responsive">
+        <table class="table table-hover" id="companyTriggerTable">
+            <thead>
+            <tr>
+                {{ include('@MauticCore/Helper/tableheader.html.twig', {
+                    'checkall': 'true',
+                    'target': '#companyTriggerTable',
+                    'langVar': 'company_points.trigger',
+                    'routeBase': 'company_pointtrigger',
+                    'templateButtons': {'delete': permissions['point:triggers:delete']},
+                }) }}
+                <th></th>
+                {{ include('@MauticCore/Helper/tableheader.html.twig', {
+                    'sessionVar': 'company_points.trigger',
+                    'orderBy': 't.name',
+                    'text': 'mautic.core.name',
+                    'default': true,
+                }) }}
+                {{ include('@MauticCore/Helper/tableheader.html.twig', {
+                    'sessionVar': 'company_points.trigger',
+                    'orderBy': 'cat.title',
+                    'text': 'mautic.core.category',
+                    'class': 'visible-md visible-lg',
+                }) }}
+                {{ include('@MauticCore/Helper/tableheader.html.twig', {
+                    'sessionVar': 'company_points.trigger',
+                    'orderBy': 't.points',
+                    'text': 'mautic.point.trigger.thead.points',
+                }) }}
+                {{ include('@MauticCore/Helper/tableheader.html.twig', {
+                    'sessionVar': 'company_points.trigger',
+                    'orderBy': 't.id',
+                    'text': 'mautic.core.id',
+                    'class': 'visible-md visible-lg',
+                }) }}
+            </tr>
+            </thead>
+            <tbody>
+            {% for item in items %}
+                <tr>
+                    <td>
+                        {{ include('@MauticCore/Helper/list_actions.html.twig', {
+                            'item': item,
+                            'templateButtons': {
+                                'edit': permissions['point:triggers:edit'],
+                                'clone': permissions['point:triggers:create'],
+                                'delete': permissions['point:triggers:delete'],
+                            },
+                            'routeBase': 'company_pointtrigger',
+                            'langVar': 'company_points.trigger',
+                        }) }}
+                    </td>
+                    <td>
+                        <span class="label label-default pa-10" style="background: #{{ item.color|trim('#', 'left') }};"> </span>
+                    </td>
+                    <td>
+                        <div>
+                            {{ include('@MauticCore/Helper/publishstatus_icon.html.twig', {'item': item, 'model': 'company_points.trigger'}) }}
+                            {% if permissions['point:triggers:edit'] %}
+                                <a href="{{ path('mautic_company_pointtrigger_action', {'objectAction': 'edit', 'objectId': item.id}) }}" data-toggle="ajax">{{ item.name }}</a>
+                            {% else %}
+                                {{ item.name }}
+                            {% endif %}
+                        </div>
+                        {% if item.description is not empty %}
+                            <div class="text-muted mt-4"><small>{{ item.description|purify }}</small></div>
+                        {% endif %}
+                    </td>
+                    <td class="visible-md visible-lg">
+                        {% set category = item.category %}
+                        <span style="white-space: nowrap;">
+                            <span class="label label-default pa-4" style="border: 1px solid #d5d5d5; background: {{ category ? '#' ~ category.color : 'inherit' }};"> </span>
+                            <span>{{ category.title|default('mautic.core.form.uncategorized'|trans) }}</span>
+                        </span>
+                    </td>
+                    <td>{{ item.points }}</td>
+                    <td class="visible-md visible-lg">{{ item.id }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="panel-footer">
+        {{ include('@MauticCore/Helper/pagination.html.twig', {
+            'totalItems': items|length,
+            'page': page,
+            'limit': limit,
+            'menuLinkId': 'mautic_company_pointtrigger_index',
+            'baseUrl': path('mautic_company_pointtrigger_index'),
+            'sessionVar': 'company_points.trigger',
+        }) }}
+    </div>
+{% else %}
+    {{ include('@MauticCore/Helper/noresults.html.twig', {'tip': 'mautic.company_points.trigger.noresults.tip'}) }}
+{% endif %}
