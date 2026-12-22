@@ -27,7 +27,7 @@ final readonly class CompanyScoreFieldSubscriber implements EventSubscriberInter
     {
         return [
             PluginEvents::ON_PLUGIN_INSTALL => ['createField', -20],
-            PluginEvents::ON_PLUGIN_UPDATE  => ['createField', -20],
+            PluginEvents::ON_PLUGIN_UPDATE  => ['createField', 20],
         ];
     }
 
