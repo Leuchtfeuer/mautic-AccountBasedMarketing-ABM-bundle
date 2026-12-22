@@ -8,10 +8,10 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Mautic\IntegrationsBundle\Migration\Engine;
 use Mautic\PluginBundle\Event\PluginInstallEvent;
+use Mautic\PluginBundle\Event\PluginUpdateEvent;
 use Mautic\PluginBundle\PluginEvents;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\CompanySegment;
 use MauticPlugin\LeuchtfeuerAccountBasedMarketingAbmBundle\Entity\SegmentCompany;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
@@ -32,10 +32,8 @@ final readonly class PluginInstallSubscriber implements EventSubscriberInterface
     public function __construct(
         private Connection $connection,
         private EntityManagerInterface $entityManager,
-        #[Autowire(env: 'MAUTIC_TABLE_PREFIX')]
-        ?string $tablePrefix,
     ) {
-        $this->prefix = $tablePrefix ?? '';
+        $this->prefix = (string) MAUTIC_TABLE_PREFIX;
     }
 
     /**
@@ -47,6 +45,9 @@ final readonly class PluginInstallSubscriber implements EventSubscriberInterface
             PluginEvents::ON_PLUGIN_INSTALL => [
                 ['onPluginInstall', 100],
                 ['runMigrations', -10],
+            ],
+            PluginEvents::ON_PLUGIN_UPDATE => [
+                ['runUpdateMigrations', 10],
             ],
         ];
     }
@@ -75,6 +76,27 @@ final readonly class PluginInstallSubscriber implements EventSubscriberInterface
             return;
         }
 
+        $this->migrate();
+    }
+
+    /**
+     * Replaces the core PluginSubscriber::onUpdate (priority 0), which reads the
+     * prefix from the MAUTIC_TABLE_PREFIX env var. That env var is empty when the
+     * prefix is set as db_table_prefix in local.php.
+     */
+    public function runUpdateMigrations(PluginUpdateEvent $event): void
+    {
+        if (!$event->checkContext(self::PLUGIN_NAME)) {
+            return;
+        }
+
+        $this->migrate();
+
+        $event->stopPropagation();
+    }
+
+    private function migrate(): void
+    {
         (new Engine($this->entityManager, $this->prefix, dirname(__DIR__), 'LeuchtfeuerAccountBasedMarketingAbmBundle'))->up();
     }
 
